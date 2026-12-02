@@ -1,0 +1,84 @@
+---
+title: "Reverse Proxy"
+order: 3
+description: "Run the JetKVM Mini web UI behind a reverse proxy such as Caddy, nginx or the OPNsense Caddy plugin, under your own hostname and certificate."
+---
+
+You can put the JetKVM Mini web UI behind a reverse proxy (for example Caddy, nginx or the OPNsense Caddy plugin) to reach it under your own hostname with a trusted certificate, such as `https://kvm.example.com`.
+
+## How it works
+
+The proxy carries the web UI and the WebRTC **signalling** WebSocket (`/webrtc/signaling/client`). The video, keyboard and mouse streams themselves use **WebRTC**, which connects directly from your browser to the JetKVM. This means:
+
+- The proxy must support WebSockets. Caddy does this automatically.
+- Your browser must still be able to reach the JetKVM directly over UDP. If the page loads but the video stays on "Connecting", check the firewall between your computer and the JetKVM.
+
+## What the JetKVM Mini checks
+
+To protect against other websites reaching it through your browser, the JetKVM Mini checks two request headers:
+
+- **`Host`**: while the JetKVM has **no password**, it answers only to its IP address, its hostname, its Tailscale name and the names you list in **Settings > Access > Other Names for This KVM**. Any other name gets `421 Misdirected Request`. With a password, every name works.
+- **`Origin`**: the signalling WebSocket is only accepted when the browser's `Origin` matches the `Host` the request arrived with, for example `Origin: https://kvm.example.com` with `Host: kvm.example.com`. Otherwise it is refused with `403` `{"error":"Device UI origin required"}`.
+
+Many proxies replace `Host` with the JetKVM's IP address. The browser still sends your proxy hostname as `Origin`, so the two no longer match: the web UI loads, but it never connects.
+
+## Setup
+
+1. **Set a password on the JetKVM**: in **Settings > Access**, click **Enable Password**. This is recommended for any JetKVM you reach through a proxy.
+   If you don't want a password, add your proxy hostname (for example `kvm.example.com`) under **Settings > Access > Other Names for This KVM** instead, and click **Save Names**.
+2. **Have the proxy pass your hostname as `Host`** to the JetKVM.
+3. **Don't rewrite `Origin`**. The browser's own `Origin` is already correct once `Host` matches it.
+
+### Caddy
+
+Replace `kvm.example.com` with your hostname and `192.168.1.50` with your JetKVM's IP address.
+
+If **HTTPS Mode** is turned on in the JetKVM (it uses a self-signed certificate):
+
+```caddyfile
+kvm.example.com {
+    reverse_proxy https://192.168.1.50 {
+        header_up Host kvm.example.com
+        transport http {
+            tls_insecure_skip_verify
+        }
+    }
+}
+```
+
+If HTTPS Mode is turned off, use `reverse_proxy http://192.168.1.50` and leave out the `transport` block.
+
+### OPNsense (Caddy plugin)
+
+If the JetKVM refuses the WebSocket with `403` behind the OPNsense Caddy plugin, set `Host` explicitly:
+
+1. Go to **Services > Caddy Web Server > Reverse Proxy > Headers** and add a header:
+   - **Header**: `header_up`
+   - **Header Type**: `Host`
+   - **Header Value**: `kvm.example.com`
+2. Under **Handlers**, edit the handler for your JetKVM's domain:
+   - Select the header in the **Headers** field.
+   - If HTTPS Mode is turned on in the JetKVM, enable TLS for the upstream and tick **TLS Insecure Skip Verify**.
+3. Save, then click **Apply**.
+4. To check, open **Diagnostics > Caddyfile** and confirm the JetKVM's `reverse_proxy` block contains `header_up Host "kvm.example.com"`.
+
+## Testing
+
+You can test the signalling endpoint through the proxy with `curl`:
+
+```bash
+curl -s -w "\n%{http_code}\n" --max-time 5 \
+  -H "Connection: Upgrade" -H "Upgrade: websocket" \
+  -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" \
+  -H "Origin: https://kvm.example.com" \
+  https://kvm.example.com/webrtc/signaling/client
+```
+
+On Windows PowerShell, use `curl.exe` instead of `curl`, put the command on one line, and write the newlines in `-w` as `` `n `` instead of `\n`.
+
+| Result | Meaning |
+| --- | --- |
+| `401` `Authentication required` | Working. The JetKVM has a password and only asks you to log in. |
+| `101 Switching Protocols` | Working, on a JetKVM without a password. |
+| `403` `Device UI origin required` | The proxy is not passing your hostname as `Host`. |
+| `421 Misdirected Request` | The JetKVM has no password and your hostname is not under **Other Names for This KVM**. |
