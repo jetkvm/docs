@@ -3,14 +3,20 @@
 
 ### Documentation
 
-[Discord](https://jetkvm.com/discord) | [Website](https://jetkvm.com) | [Issues](https://github.com/jetkvm/website/issues) | [Docs](https://jetkvm.com/docs)
-
-[![Twitter](https://img.shields.io/twitter/url/https/twitter.com/jetkvm.svg?style=social&label=Follow%20%40JetKVM)](https://twitter.com/jetkvm)
+[Discord](https://jetkvm.com/discord) | [Website](https://jetkvm.com) | [Issues](https://github.com/jetkvm/docs/issues) | [Docs](https://jetkvm.com/docs)
 
 </div>
 
-JetKVM is a high-performance, open-source KVM over IP (Keyboard, Video, Mouse) solution designed for efficient remote management of computers, servers, and workstations. Whether you're dealing with boot failures, installing a new operating system, adjusting BIOS settings, or simply taking control of a machine from afar, JetKVM provides the tools to get it done effectively.
+The JetKVM documentation is at [jetkvm.com/docs](https://jetkvm.com/docs). The source of the documentation is not in this repository.
 
-## Contributing
+## Report a problem in the documentation
 
-We welcome contributions from the community! Whether it's improving the firmware, adding new features, or enhancing documentation, your input is valuable. We also have some rules and taboos here, so please read this page and our [Code of Conduct](/CODE_OF_CONDUCT.md) carefully.
+Use this repository to report a problem in the documentation or to ask for a new page. [Open an issue](https://github.com/jetkvm/docs/issues/new) and include:
+
+- The URL of the page.
+- What is wrong or missing.
+- What you expected the page to say.
+
+For a problem with the device or its software, use the issues of the [kvm](https://github.com/jetkvm/kvm/issues) repository.
+
+Read our [Code of Conduct](/CODE_OF_CONDUCT.md) before you take part.
